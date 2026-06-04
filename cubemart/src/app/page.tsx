@@ -17,18 +17,29 @@ import React from 'react';
  }) {
   const searchParams=await props.searchParams
   console.log("Search params in page.tsx",searchParams)
-  await connectDb();
+  
   const session=await auth();
+  
+  // Check if user is authenticated
+  if(!session || !session.user?.id){
+    redirect('/login')
+  }
+  
+  await connectDb();
   const user=await User.findById(session?.user?.id);
+  
   if(!user){
     redirect('/login')
   }
+  
   const inComplete=!user.mobile || !user.role || (!user.mobile && user.role=="user");
   if(inComplete){
    return <EditRoleMobile/>
   }
+  
   const planUser=JSON.parse(JSON.stringify(user))
   let groceryList:IGrocery[]=[]
+  
   if(user.role=="user"){
     if(searchParams.q){
         groceryList=await Grocery.find({
@@ -41,8 +52,9 @@ import React from 'react';
       groceryList=await Grocery.find({})
     }
   }
+  
   return (
-    < >
+    <>
       <Nav user={planUser}/>
       <GeoUpdater userId={planUser._id}/>
       {user.role=="user"?(
@@ -53,4 +65,5 @@ import React from 'react';
     </>
   );
 }
+
 export default Home;
